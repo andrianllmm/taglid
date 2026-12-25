@@ -24,12 +24,26 @@ def test_preprocess_missing_space_after_punctuation():
     assert lid.preprocess("wow!!!grabe ano?sige") == ["wow", "grabe", "ano", "sige"]
 
 
-def test_import_does_not_download():
+def test_does_not_download():
     code = (
         "import nltk\n"
         "def fail(*args, **kwargs): raise AssertionError('downloaded')\n"
         "nltk.download = fail\n"
+        "from taglid.lid import lang_identify\n"
+        "lang_identify('nagwowork mistke')\n"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_import_does_not_load_resources():
+    code = (
+        "import sys\n"
         "import taglid.lid\n"
+        "from taglid.helpers import load\n"
+        "loaders = [f for n, f in vars(load).items() if n.startswith('load_')]\n"
+        "assert len(loaders) == 5\n"
+        "assert not any(f.cache_info().currsize for f in loaders)\n"
+        "assert not {'tglstemmer', 'lemminflect'} & set(sys.modules)\n"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
 
