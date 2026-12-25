@@ -1,19 +1,13 @@
 import argparse
 import re
 
-# Import and initialize tokenizers
-from nltk.tokenize import WhitespaceTokenizer, sent_tokenize
+# Import and initialize stemmers/lemmatizers
+import tglstemmer.stemmer as tgl_stemmer
+from lemminflect import Lemmatizer
 from tabulate import tabulate
 
 # Import helpers
 from .helpers import load
-
-tokenizer = WhitespaceTokenizer()
-
-
-# Import and initialize stemmers/lemmatizers
-import tglstemmer.stemmer as tgl_stemmer
-from lemminflect import Lemmatizer
 
 eng_lemmatizer = Lemmatizer()
 
@@ -167,14 +161,14 @@ def preprocess(text: str) -> list[str]:
     Returns:
         list[str]: A list of words from the text.
     """
-    sents = sent_tokenize(str(text))
+    # Split on whitespace, and after "!" or "?" when the next word has no space before it
+    tokens = re.split(r"\s+|(?<=[!?])(?=\w)", str(text))
 
     preprocessed_tokens = []
-    for sent in sents:
-        for token in tokenizer.tokenize(sent.strip()):
-            clean_token = re.sub(r"[^a-zA-Z\$0-9-'.]", "", token)
-            if clean_token != "":
-                preprocessed_tokens.append(clean_token)
+    for token in tokens:
+        clean_token = re.sub(r"[^a-zA-Z\$0-9-'.]", "", token)
+        if clean_token != "":
+            preprocessed_tokens.append(clean_token)
 
     return preprocessed_tokens
 
