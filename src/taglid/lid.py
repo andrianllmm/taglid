@@ -1,30 +1,13 @@
 import argparse
 import re
 
-# Import and initialize stemmers/lemmatizers
-import tglstemmer.stemmer as tgl_stemmer
-from lemminflect import Lemmatizer
 from tabulate import tabulate
 
 # Import helpers
 from .helpers import load
 
-eng_lemmatizer = Lemmatizer()
-
-
-# Load resources
-ENG_FREQLIST = load.load_freqlist("eng")
-TGL_FREQLIST = load.load_freqlist("tgl")
-ENG_SLNG = load.load_slng("eng")
-TGL_SLNG = load.load_slng("tgl")
-ABBR = load.load_abbr()
-UNTJ = load.load_untj()
-
-
-# Load spell checkers
+# Edit distance of the spell checkers
 EDITS = 1
-eng_spell = load.load_spellchecker("eng", edits=EDITS)
-tgl_spell = load.load_spellchecker("tgl", edits=EDITS)
 
 
 def lang_identify(text: str, edits: int | None = 1) -> list[dict]:
@@ -218,7 +201,7 @@ def identify_untj(token: str) -> dict | None:
     """
     token = token.lower()
 
-    return {"eng": 0, "tgl": 0} if token in UNTJ else None
+    return {"eng": 0, "tgl": 0} if token in load.load_untj() else None
 
 
 def identify_freq(token: str) -> dict | None:
@@ -233,13 +216,16 @@ def identify_freq(token: str) -> dict | None:
     """
     token = token.lower()
 
-    if token in ENG_FREQLIST and token in TGL_FREQLIST:
+    eng_freqlist = load.load_freqlist("eng")
+    tgl_freqlist = load.load_freqlist("tgl")
+
+    if token in eng_freqlist and token in tgl_freqlist:
         eng_val = 0.0
         tgl_val = 0.0
 
-        if ENG_FREQLIST[token] > TGL_FREQLIST[token]:
+        if eng_freqlist[token] > tgl_freqlist[token]:
             eng_val = 1
-        elif TGL_FREQLIST[token] > ENG_FREQLIST[token]:
+        elif tgl_freqlist[token] > eng_freqlist[token]:
             tgl_val = 1
 
         if eng_val or tgl_val:
@@ -264,14 +250,17 @@ def identify_dict(token: str) -> dict | None:
     eng_val = 0.0
     tgl_val = 0.0
 
-    if token in ENG_FREQLIST and token in TGL_FREQLIST:
-        if ENG_FREQLIST[token] > TGL_FREQLIST[token]:
+    eng_freqlist = load.load_freqlist("eng")
+    tgl_freqlist = load.load_freqlist("tgl")
+
+    if token in eng_freqlist and token in tgl_freqlist:
+        if eng_freqlist[token] > tgl_freqlist[token]:
             eng_val = 1
-        elif TGL_FREQLIST[token] > ENG_FREQLIST[token]:
+        elif tgl_freqlist[token] > eng_freqlist[token]:
             tgl_val = 1
-    elif token in ENG_FREQLIST:
+    elif token in eng_freqlist:
         eng_val = 1
-    elif token in TGL_FREQLIST:
+    elif token in tgl_freqlist:
         tgl_val = 1
 
     if eng_val or tgl_val:
@@ -326,11 +315,13 @@ def identify_abbr(token: str) -> dict | None:
     """
     token = token.lower()
 
-    if token in ABBR:
+    abbr = load.load_abbr()
+
+    if token in abbr:
         eng_val = 0.0
         tgl_val = 0.0
 
-        for word in ABBR[token].split():
+        for word in abbr[token].split():
             if (lang_vals := identify_dict(word)) or (lang_vals := identify_cont(word)):
                 eng_val += lang_vals["eng"]
                 tgl_val += lang_vals["tgl"]
@@ -362,9 +353,9 @@ def identify_slng(token: str) -> dict | None:
     eng_val = 0.0
     tgl_val = 0.0
 
-    if token in ENG_SLNG:
+    if token in load.load_slng("eng"):
         eng_val = 1
-    elif token in TGL_SLNG:
+    elif token in load.load_slng("tgl"):
         tgl_val = 1
 
     if eng_val or tgl_val:
@@ -383,12 +374,19 @@ def identify_root(token: str) -> dict | None:
         dict, optional: A dictionary containing the English and Tagalog values, if
             identified, None otherwise.
     """
+    # Imported here because these are slow to import
+    import tglstemmer.stemmer as tgl_stemmer
+    from lemminflect import Lemmatizer
+
     token = token.lower()
 
     eng_val = 0.0
     tgl_val = 0.0
 
-    if lemmas := list(eng_lemmatizer.getAllLemmas(token).values()):
+    eng_freqlist = load.load_freqlist("eng")
+    tgl_freqlist = load.load_freqlist("tgl")
+
+    if lemmas := list(Lemmatizer().getAllLemmas(token).values()):
         lemma = lemmas[0][0]
 
         if lemma != token:
@@ -402,7 +400,7 @@ def identify_root(token: str) -> dict | None:
                 eng_val = 0.5
 
     elif stem := tgl_stemmer.get_stem(
-        token, valid_words=list(TGL_FREQLIST.keys()) + list(ENG_FREQLIST.keys())
+        token, valid_words=list(tgl_freqlist.keys()) + list(eng_freqlist.keys())
     ):
         if stem != token:
             if stem_lang := identify_dict(stem):
@@ -437,12 +435,12 @@ def identify_corrected(token: str, edits: int | None = 1) -> dict | None:
     tgl_val = 0.0
     correction = None
 
-    if eng_suggestions := eng_spell.lookup(
+    if eng_suggestions := load.load_spellchecker("eng", EDITS).lookup(
         token, verbosity="closest", max_edit_distance=edits
     ):
         eng_correct = eng_suggestions[0]
 
-    if tgl_suggestions := tgl_spell.lookup(
+    if tgl_suggestions := load.load_spellchecker("tgl", EDITS).lookup(
         token, verbosity="closest", max_edit_distance=edits
     ):
         tgl_correct = tgl_suggestions[0]

@@ -1,12 +1,14 @@
 import csv
 import json
 import os
+from functools import cache
 
 from symspellpy import SymSpell
 
 script_dir = os.path.dirname(os.path.realpath(__file__))
 
 
+@cache
 def load_freqlist(lang):
     """Loads either English or Tagalog dictionaries as a dictionary.
 
@@ -36,6 +38,7 @@ def load_freqlist(lang):
         return {row[0]: int(row[1]) for row in csv.reader(in_file)}
 
 
+@cache
 def load_slng(lang):
     """Loads English or Taglaog slangs as a list."""
     with open(
@@ -44,18 +47,21 @@ def load_slng(lang):
         return [slang.strip() for slang in in_file]
 
 
+@cache
 def load_abbr():
     """Loads English and Tagalog abbreviatons as a dictionary."""
     with open(os.path.join(script_dir, "../resources/abbr.json")) as abbr_file:
         return json.load(abbr_file)
 
 
+@cache
 def load_untj():
     """Loads universal interjections as a list."""
     with open(os.path.join(script_dir, "../resources/untj.txt")) as untj_file:
         return [intj.strip() for intj in untj_file]
 
 
+@cache
 def load_spellchecker(lang, edits=1):
     """Loads either English or Tagalog dictionaries as spellcheckers."""
     dir = os.path.join(script_dir, f"../resources/freqlist/{lang}_freqlist.csv")
