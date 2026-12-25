@@ -27,7 +27,6 @@ requires-python = ">=3.10"
 
 dependencies = [
   "lemminflect>=0.2.3",
-  "nltk>=3.8.1",
   "openpyxl>=3.1.5",
   "pandas>=2.2.2",
   "symspellpy>=6.7.7",

@@ -1,3 +1,6 @@
+import subprocess
+import sys
+
 from taglid import lid
 
 
@@ -15,6 +18,20 @@ def test_preprocess():
         "haha",
     ]
     assert lid.preprocess(test_text) == expected_tokens
+
+
+def test_preprocess_missing_space_after_punctuation():
+    assert lid.preprocess("wow!!!grabe ano?sige") == ["wow", "grabe", "ano", "sige"]
+
+
+def test_import_does_not_download():
+    code = (
+        "import nltk\n"
+        "def fail(*args, **kwargs): raise AssertionError('downloaded')\n"
+        "nltk.download = fail\n"
+        "import taglid.lid\n"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
 
 
 def test_identify_num():
