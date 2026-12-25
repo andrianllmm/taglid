@@ -150,7 +150,8 @@ def preprocess(text: str) -> list[str]:
     preprocessed_tokens = []
     for token in tokens:
         clean_token = re.sub(r"[^a-zA-Z\$0-9-'.]", "", token)
-        if clean_token != "":
+        # Skip tokens that are only punctuation
+        if re.search(r"[a-zA-Z0-9]", clean_token):
             preprocessed_tokens.append(clean_token)
 
     return preprocessed_tokens
