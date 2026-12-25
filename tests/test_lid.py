@@ -24,6 +24,12 @@ def test_preprocess_missing_space_after_punctuation():
     assert lid.preprocess("wow!!!grabe ano?sige") == ["wow", "grabe", "ano", "sige"]
 
 
+def test_lang_identify_skips_standalone_punctuation():
+    labeled = lid.lang_identify("wait ... ano . - ' $ sige")
+    assert [word_info["word"] for word_info in labeled] == ["wait", "ano", "sige"]
+    assert lid.lang_identify("...") == []
+
+
 def test_does_not_download():
     code = (
         "import nltk\n"
